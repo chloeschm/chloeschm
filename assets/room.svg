@@ -88,9 +88,9 @@
 <rect x="191.7" y="9.9" width="0.6" height="1.0" fill="#2b2118" transform="rotate(270 192 16)"/>
 <rect x="191.7" y="9.9" width="0.6" height="0.5" fill="#2b2118" transform="rotate(300 192 16)"/>
 <rect x="191.7" y="9.9" width="0.6" height="0.5" fill="#2b2118" transform="rotate(330 192 16)"/>
-<rect x="191.50" y="12.80" width="1.0" height="3.70" fill="#2b2118" transform="rotate(129.5 192 16)"/>
-<rect x="191.65" y="11.00" width="0.7" height="5.50" fill="#2b2118" transform="rotate(115.7 192 16)"/>
-<rect x="191.82" y="10.40" width="0.35" height="6.10" fill="#d9534f" transform="rotate(102.0 192 16)"/>
+<rect x="191.50" y="12.80" width="1.0" height="3.70" fill="#2b2118" transform="rotate(135.0 192 16)"/>
+<rect x="191.65" y="11.00" width="0.7" height="5.50" fill="#2b2118" transform="rotate(182.3 192 16)"/>
+<rect x="191.82" y="10.40" width="0.35" height="6.10" fill="#d9534f" transform="rotate(138.0 192 16)"/>
 <rect x="191.5" y="15.5" width="1" height="1" fill="#2b2118"/>
 <rect x="8" y="12" width="52" height="42" fill="#11151d"/>
 <g clip-path="url(#pane)">
