@@ -1,3 +1,11 @@
+"""Build the room, about and project SVGs and README.md.
+
+    python scripts/generate_room.py
+    python scripts/generate_room.py --sample
+
+Clock and window follow America/New_York. GitHub's image proxy caches README
+images, so the room can lag real time by a while.
+"""
 import html
 import json
 import os
@@ -59,7 +67,6 @@ SAMPLE = {
 }
 
 
-
 def gh(path):
     headers = {"User-Agent": "room-readme", "Accept": "application/vnd.github+json"}
     token = os.environ.get("GITHUB_TOKEN")
@@ -78,7 +85,7 @@ def fetch_commits(repos):
         try:
             items = gh(f"/repos/{USER}/{r['name']}/commits?author={USER}&since={since}&per_page=100")
         except Exception:
-            continue  
+            continue
         for c in items:
             msg = c["commit"]["message"].splitlines()[0]
             found.append((c["commit"]["author"]["date"], r["name"], msg))
@@ -93,6 +100,7 @@ def fetch_live():
 
 
 def pick_projects(repos):
+    """The MAX_PROJECTS most recently created repos, newest first."""
     newest = sorted(repos, key=lambda r: r.get("created_at", ""), reverse=True)
     return newest[:MAX_PROJECTS]
 
@@ -103,7 +111,6 @@ def esc(s):
 
 def lang_color(lang):
     return LANG_COLORS.get(lang) or f"#{zlib.crc32((lang or 'none').encode()) & 0xFFFFFF:06x}"
-
 
 
 class Grid:
@@ -156,7 +163,6 @@ def wrap(text, width):
     return lines
 
 
-
 def sky_mode(hour):
     if 5 <= hour < 8:
         return "dawn"
@@ -189,7 +195,7 @@ def window(g, mode):
         g.r(10, 27, 48, 13, "#f08a5d")
         g.r(10, 40, 48, 12, "#ffd58a")
         g.r(20, 36, 8, 8, "#fff1b8")
-    else:  # dusk
+    else:
         g.r(10, 14, 48, 13, "#2c2a5e")
         g.r(10, 27, 48, 13, "#e4572e")
         g.r(10, 40, 48, 12, "#ffb347")
@@ -230,12 +236,12 @@ def monitor(g, commits):
     lines = [f"{repo[:14]}: {msg}"[:36] for repo, msg in commits] or ["no recent commits"]
     step = 3.4
     text = []
-    doubled = lines * 2 
+    doubled = lines * 2
     for i, t in enumerate(doubled):
         text.append(f'<text x="86" y="{35 + i * step:.1f}" font-family="{MONO}" font-size="2.6" '
                     f'fill="#7ee787">{esc(t)}</text>')
     height = len(lines) * step
-    duration = max(20, len(lines) * 1.2)  
+    duration = max(20, len(lines) * 1.2)
     g.raw('<g clip-path="url(#screen)">')
     g.raw(f'<g class="scroll" style="--h:-{height:.1f}px;animation-duration:{duration:.1f}s">{"".join(text)}</g>')
     g.raw("</g>")
@@ -248,7 +254,7 @@ def lamp(g):
     g.raw('<polygon points="70,39 82,39 92,66 62,66" fill="#f2cc60" opacity=".08" class="flicker"/>')
 
 
-RUG_X, RUG_Y, RUG_W = 55, 92, 110 
+RUG_X, RUG_Y, RUG_W = 55, 92, 110
 
 
 def rug(g):
@@ -264,11 +270,11 @@ def gaming_chair(g):
     dark, accent = "#262a36", "#d9534f"
     g.r(118, 58, 7, 24, dark)
     g.r(118, 58, 7, 3, accent)
-    g.r(112, 72, 4, 2, dark)          
-    g.r(116, 80, 18, 5, dark)          
+    g.r(112, 72, 4, 2, dark)
+    g.r(116, 80, 18, 5, dark)
     g.r(116, 80, 18, 1, accent)
-    g.r(124, 85, 2, 4, "#3b4252")      
-    g.r(118, 89, 14, 1, "#3b4252")     
+    g.r(124, 85, 2, 4, "#3b4252")
+    g.r(118, 89, 14, 1, "#3b4252")
 
 
 def shelves(g, langs):
@@ -349,7 +355,6 @@ def room_svg(data, now):
     langs = Counter(r["language"] for r in data["repos"] if r.get("language")).most_common()
     mode = sky_mode(now.hour)
     g = Grid()
-    # wall, stripes, floor
     g.r(0, 0, 220, 90, "#1c2130")
     for x in range(0, 220, 16):
         g.r(x, 0, 8, 90, "#232a3b", extra=' opacity=".35"')
@@ -359,7 +364,6 @@ def room_svg(data, now):
         for x in range(-10 + offset, 230, 44):
             g.r(x, y, 44, 1, "#33261f")
     rug(g)
-    # name plate
     g.r(65, 10, 85, 13, "#11151d")
     g.r(66, 11, 83, 11, "#f4e9d4")
     g.raw(f'<text x="107.5" y="19" text-anchor="middle" font-family="{MONO}" font-size="7" '
@@ -407,6 +411,7 @@ STYLE = """
 @media (prefers-reduced-motion: reduce){*{animation:none!important}}
 """
 
+
 def section_heading(x, y, label, width):
     return (f'<text x="{x}" y="{y}" font-family="{MONO}" font-size="22" font-weight="bold" fill="{GREEN}">'
             f'&gt; {label}</text>'
@@ -434,54 +439,65 @@ def about_svg():
 '''
 
 
-def projects_svg(repos):
-    width = 880
-    pad, gap = 32, 20
-    card_w = (width - pad * 2 - gap) // 2
-    card_h, row_gap = 132, 18
-    top = 70
-    rows = max(1, (len(repos) + 1) // 2)
-    height = top + rows * (card_h + row_gap) + 12
-    cards = []
-    for i, r in enumerate(repos):
-        col, row = i % 2, i // 2
-        x = pad + col * (card_w + gap)
-        y = top + row * (card_h + row_gap)
-        name = r["name"]
-        desc = r.get("description") or "A project in progress."
-        lines = wrap(desc, 38)[:2]
-        desc_svg = "".join(
-            f'<text x="{x + 128}" y="{y + 62 + j * 20}" font-family="{SANS}" font-size="15" fill="{MUTED}">'
-            f'{esc(line)}</text>' for j, line in enumerate(lines))
-        lang = r.get("language") or ""
-        stats = (f'<text x="{x + 128}" y="{y + card_h - 18}" font-family="{SANS}" font-size="14" fill="{MUTED}">'
-                 f'★ {r.get("stargazers_count", 0)}    ⑂ {r.get("forks_count", 0)}</text>')
-        lang_svg = ""
-        if lang:
-            lang_svg = (f'<circle cx="{x + card_w - 96}" cy="{y + card_h - 22}" r="5" fill="{lang_color(lang)}"/>'
-                        f'<text x="{x + card_w - 86}" y="{y + card_h - 18}" font-family="{SANS}" font-size="14" '
-                        f'fill="{MUTED}">{esc(lang)}</text>')
-        cards.append(
-            f'<rect x="{x + 0.5}" y="{y + 0.5}" width="{card_w - 1}" height="{card_h - 1}" rx="10" '
-            f'fill="{CARD}" stroke="{BORDER}"/>'
-            f'{tile_svg(name, lang, x + 18, y + 18, 96)}'
-            f'<text x="{x + 128}" y="{y + 38}" font-family="{MONO}" font-size="18" font-weight="bold" '
-            f'fill="{TEXT}">{esc(name)}</text>'
-            f'{desc_svg}{stats}{lang_svg}')
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
-{section_heading(pad, 44, "PROJECTS", width)}
-{"".join(cards)}
-</svg>
-'''
+PROJECT_CARD_W = (880 - 32 * 2 - 20) // 2
+PROJECT_CARD_H = 132
 
 
-def readme_text():
-    return '''<img src="assets/room.svg" alt="my room: an analog clock, a jade plant, a gray cat asleep, and a monitor scrolling my latest commits" width="100%">
+def card_svg(r):
+    """One project card as its own image, so it can be wrapped in a link."""
+    w, h = PROJECT_CARD_W, PROJECT_CARD_H
+    name = r["name"]
+    desc = r.get("description") or "A project in progress."
+    lines = wrap(desc, 38)[:2]
+    desc_svg = "".join(
+        f'<text x="128" y="{62 + j * 20}" font-family="{SANS}" font-size="15" fill="{MUTED}">{esc(line)}</text>'
+        for j, line in enumerate(lines))
+    lang = r.get("language") or ""
+    stats = (f'<text x="128" y="{h - 18}" font-family="{SANS}" font-size="14" fill="{MUTED}">'
+             f'★ {r.get("stargazers_count", 0)}    ⑂ {r.get("forks_count", 0)}</text>')
+    lang_svg = ""
+    if lang:
+        lang_svg = (f'<circle cx="{w - 96}" cy="{h - 22}" r="5" fill="{lang_color(lang)}"/>'
+                    f'<text x="{w - 86}" y="{h - 18}" font-family="{SANS}" font-size="14" '
+                    f'fill="{MUTED}">{esc(lang)}</text>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+            f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="10" fill="{CARD}" stroke="{BORDER}"/>'
+            f'{tile_svg(name, lang, 18, 18, 96)}'
+            f'<text x="128" y="38" font-family="{MONO}" font-size="18" font-weight="bold" fill="{TEXT}">{esc(name)}</text>'
+            f'{desc_svg}{stats}{lang_svg}</svg>')
+
+
+def heading_svg(label):
+    width, height = 880, 60
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+            f'viewBox="0 0 {width} {height}">{section_heading(32, 44, label, width)}</svg>')
+
+
+def projects_table(repos):
+    """Two cards per row. Each card is a link to its repo."""
+    rows = []
+    for i in range(0, len(repos), 2):
+        cells = []
+        for r in repos[i:i + 2]:
+            cells.append(
+                f'<td width="50%" valign="top"><a href="{esc(r["html_url"])}">'
+                f'<img src="assets/projects/{esc(r["name"])}.svg" width="100%" alt="{esc(r["name"])}"></a></td>')
+        if len(cells) == 1:
+            cells.append('<td></td>')
+        rows.append("<tr>" + "".join(cells) + "</tr>")
+    return "<table>\n" + "\n".join(rows) + "\n</table>"
+
+
+def readme_text(projects):
+    return f'''<img src="assets/room.svg" alt="my room: an analog clock, a jade plant, a gray cat asleep, and a monitor scrolling my latest commits" width="100%">
 
 <img src="assets/about.svg" alt="about me" width="100%">
 
-<img src="assets/projects.svg" alt="current projects" width="100%">
+<img src="assets/projects-heading.svg" alt="projects" width="100%">
+
+{projects_table(projects)}
 '''
+
 
 def write(path, text):
     with open(path, "w", encoding="utf-8") as f:
@@ -495,7 +511,7 @@ def main():
     else:
         try:
             data = fetch_live()
-        except Exception as exc:  
+        except Exception as exc:
             sys.exit(f"GitHub fetch failed, nothing changed: {exc}")
 
     now = datetime.now(TZ)
@@ -503,13 +519,17 @@ def main():
     os.makedirs(ASSETS, exist_ok=True)
     write(os.path.join(ASSETS, "room.svg"), room_svg(data, now))
     write(os.path.join(ASSETS, "about.svg"), about_svg())
-    write(os.path.join(ASSETS, "projects.svg"), projects_svg(projects))
-    print(f"wrote room, about and projects SVGs for {now:%Y-%m-%d %H:%M %Z}")
+    write(os.path.join(ASSETS, "projects-heading.svg"), heading_svg("PROJECTS"))
+    projects_dir = os.path.join(ASSETS, "projects")
+    os.makedirs(projects_dir, exist_ok=True)
+    for r in projects:
+        write(os.path.join(projects_dir, f"{r['name']}.svg"), card_svg(r))
+    print(f"wrote room, about, heading and {len(projects)} project cards for {now:%Y-%m-%d %H:%M %Z}")
 
     if sample:
         print("sample mode: README left alone")
         return
-    write(README_PATH, readme_text())
+    write(README_PATH, readme_text(projects))
     print("rebuilt README.md")
 
 
