@@ -421,9 +421,6 @@ def section_heading(x, y, label, width):
 
 def about_svg():
     width, height = 880, 230
-    avatar_x, avatar_y, avatar_size = width - 170, 56, 120
-    tile = tile_svg("chloeschm", "avatar", avatar_x + 10, avatar_y + 10, avatar_size - 20).replace(
-        '<rect width="8" height="8" rx="0.6" fill="#0d1117"/>', '')
     bio = "".join(
         f'<text x="32" y="{130 + i * 26}" font-family="{SANS}" font-size="17" fill="{MUTED}">{esc(line)}</text>'
         for i, line in enumerate(BIO))
@@ -432,9 +429,6 @@ def about_svg():
 {section_heading(32, 44, "ABOUT", width)}
 <text x="32" y="100" font-family="{SANS}" font-size="32" font-weight="bold" fill="{TEXT}">Chloe Schmitt</text>
 {bio}
-<rect x="{avatar_x}" y="{avatar_y}" width="{avatar_size}" height="{avatar_size}" rx="4" fill="#ffffff" stroke="#11151d" stroke-width="3"/>
-<rect x="{avatar_x + 10}" y="{avatar_y + 10}" width="{avatar_size - 20}" height="{avatar_size - 20}" fill="#ffffff"/>
-{tile}
 </svg>
 '''
 
@@ -473,19 +467,16 @@ def heading_svg(label):
             f'viewBox="0 0 {width} {height}">{section_heading(32, 44, label, width)}</svg>')
 
 
-def projects_table(repos):
-    """Two cards per row. Each card is a link to its repo."""
+def projects_block(repos):
+    """Two cards per row, no table border. Each card is a link to its repo."""
     rows = []
     for i in range(0, len(repos), 2):
-        cells = []
-        for r in repos[i:i + 2]:
-            cells.append(
-                f'<td width="50%" valign="top"><a href="{esc(r["html_url"])}">'
-                f'<img src="assets/projects/{esc(r["name"])}.svg" width="100%" alt="{esc(r["name"])}"></a></td>')
-        if len(cells) == 1:
-            cells.append('<td></td>')
-        rows.append("<tr>" + "".join(cells) + "</tr>")
-    return "<table>\n" + "\n".join(rows) + "\n</table>"
+        cards = [
+            f'<a href="{esc(r["html_url"])}"><img src="assets/projects/{esc(r["name"])}.svg" '
+            f'width="49%" alt="{esc(r["name"])}"></a>'
+            for r in repos[i:i + 2]]
+        rows.append('<p align="center">\n' + "\n".join(cards) + "\n</p>")
+    return "\n\n".join(rows)
 
 
 def readme_text(projects):
@@ -495,7 +486,7 @@ def readme_text(projects):
 
 <img src="assets/projects-heading.svg" alt="projects" width="100%">
 
-{projects_table(projects)}
+{projects_block(projects)}
 '''
 
 
